@@ -1,0 +1,14 @@
+apiVersion: v1
+entries:
+  zuul-operator:
+  - apiVersion: v2
+    appVersion: b2c8b0a
+    created: "2026-12-04T13:38:50.478979305Z"
+    description: Deploy the Zuul operator
+    digest: 2e62d2a2809535814500c95b2516e3a9f95b3377e7fad4735fe7adb664a9724d
+    name: zuul-operator
+    type: application
+    urls:
+    - zuul-operator-1.0.1-dev.0.dev-2201-zuul-sre.49.tgz
+    version: 1.0.1-dev.0.dev-2201-zuul-sre.49
+generated: "2026-12-04T13:38:50.478197751Z"
