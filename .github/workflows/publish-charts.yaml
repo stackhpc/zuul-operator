@@ -36,12 +36,71 @@ jobs:
         id: semver
         uses: azimuth-cloud/github-actions/semver@master
 
-      - name: Publish Helm charts
-        uses: azimuth-cloud/github-actions/helm-publish-oci@master
-        with:
-          directory: chart
-          username: ${{ github.actor }}
-          token: ${{ secrets.GITHUB_TOKEN }}
-          registry: ghcr.io
-          version: ${{ steps.semver.outputs.version }}
-          app-version: ${{ steps.semver.outputs.short-sha }}
+      - name: Install Helm CLI
+        shell: bash
+        run: |
+          wget -q "https://get.helm.sh/helm-v4.2.3-linux-amd64.tar.gz" \
+            -O "helm-v4.2.3-linux-amd64.tar.gz"
+          wget -q "https://get.helm.sh/helm-v4.2.3-linux-amd64.tar.gz.sha256sum" \
+            -O checksum
+          sha256sum -c checksum
+          mkdir -p helm-install
+          tar -zxvf "helm-v4.2.3-linux-amd64.tar.gz" -C helm-install/
+          mv helm-install/linux-amd64/helm /usr/local/bin/helm
+          rm -rf helm-install "helm-v4.2.3-linux-amd64.tar.gz"
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@cad07c2e89fa2edd6e2d7bab4c1aa38e53f76003 # v4.1.1
+
+      - name: Read chart metadata
+        shell: bash
+        id: chart
+        run: |
+          echo "name=$(helm show chart "chart" | sed -n 's/^name:[[:space:]]*//p')" >> "$GITHUB_OUTPUT"
+          echo "chart_version=$(helm show chart "chart" | sed -n 's/^appVersion:[[:space:]]*//p')" >> "$GITHUB_OUTPUT"
+          echo "app_version=$(helm show chart "chart" | sed -n 's/^version:[[:space:]]*//p')" >> "$GITHUB_OUTPUT"
+
+      - name: Package Helm chart
+        shell: bash
+        run: |
+          helm package --dependency-update chart \
+            --version "${{ steps.chart.outputs.chart_version }}" \
+            --app-version "${{ steps.chart.outputs.app_version }}"
+
+      - name: Log in to registry
+        shell: bash
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" |
+            helm registry login ghcr.io \
+              --username "${{ github.actor }}" \
+              --password-stdin
+
+      - name: Push chart
+        id: push
+        shell: bash
+        run: |
+          helm push \
+            "${{ steps.chart.outputs.name }}-${{ steps.chart.outputs.chart_version }}.tgz" \
+            "oci://ghcr.io/${{ github.repository }}" &> push-metadata.txt
+            cat push-metadata.txt
+            echo "digest=$(awk '/Digest: /{print $2}' push-metadata.txt)" >> "$GITHUB_OUTPUT"
+            rm push-metadata.txt
+
+      - name: Log in with cosign
+        shell: bash
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" |
+            cosign login "ghcr.io" \
+              --username "${{ github.actor }}" \
+              --password-stdin
+
+      - name: Sign chart
+        shell: bash
+        run: |
+          cosign sign --yes \
+            --registry-username "${{ github.actor }}" \
+            --registry-password "${{ secrets.GITHUB_TOKEN }}" \
+            "ghcr.io/${{ github.repository }}/${{ steps.chart.outputs.name }}@${{ steps.push.outputs.digest }}"
+          cosign verify "ghcr.io/${{ github.repository }}/${{ steps.chart.outputs.name }}@${{ steps.push.outputs.digest }}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            --certificate-identity-regexp "https://github.com/${{ github.repository }}/.github/workflows/.*"
