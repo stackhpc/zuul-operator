@@ -81,7 +81,7 @@ jobs:
         run: |
           helm push \
             "${{ steps.chart.outputs.name }}-${{ steps.chart.outputs.chart_version }}.tgz" \
-            "oci://ghcr.io/${{ github.repository }}" &> push-metadata.txt
+            "oci://ghcr.io/${{ github.repository }}" | tee push-metadata.txt
             cat push-metadata.txt
             echo "digest=$(awk '/Digest: /{print $2}' push-metadata.txt)" >> "$GITHUB_OUTPUT"
             rm push-metadata.txt
