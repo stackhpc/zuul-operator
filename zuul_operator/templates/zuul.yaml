@@ -142,6 +142,11 @@ spec:
           readOnly: true
         {%- endif %}
         {%- endfor %}
+        {%- for name, c in external_config.items() %}
+        - name: {{ name }}
+          mountPath: /etc/{{ name }}
+          readOnly: true
+        {%- endfor %}
         env: {{ spec.env | zuul_to_json }}
       volumes:
       - name: zuul-config
@@ -159,6 +164,11 @@ spec:
         secret:
           secretName: {{ connection['secretName'] }}
       {%- endif %}
+      {%- endfor %}
+      {%- for name, c in external_config.items() %}
+      - name: {{ name }}
+        secret:
+          secretName: {{ c['secretName'] }}
       {%- endfor %}
   volumeClaimTemplates:
   - metadata:
@@ -231,6 +241,11 @@ spec:
           readOnly: true
         {%- endif %}
         {%- endfor %}
+        {%- for name, c in external_config.items() %}
+        - name: {{ name }}
+          mountPath: /etc/{{ name }}
+          readOnly: true
+        {%- endfor %}
         env: {{ spec.env | zuul_to_json }}
       volumes:
       - name: zuul-config
@@ -245,6 +260,11 @@ spec:
         secret:
           secretName: {{ connection['secretName'] }}
       {%- endif %}
+      {%- endfor %}
+      {%- for name, c in external_config.items() %}
+      - name: {{ name }}
+        secret:
+          secretName: {{ c['secretName'] }}
       {%- endfor %}
 ---
 apiVersion: apps/v1
