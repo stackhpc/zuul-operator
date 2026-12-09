@@ -77,6 +77,7 @@ class Zuul:
             '/etc/zuul/tenant/main.yaml'
         self.spec.setdefault('scheduler', {}).setdefault(
             'storageClassName', '')
+        self.spec.setdefault('scheduler', {}).setdefault('count', 1)
         self.spec.setdefault('executor', {}).setdefault('count', 1)
         self.spec.setdefault('executor', {}).setdefault(
             'terminationGracePeriodSeconds', 21600)
