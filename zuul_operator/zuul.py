@@ -77,6 +77,7 @@ class Zuul:
             '/etc/zuul/tenant/main.yaml'
         self.spec.setdefault('scheduler', {}).setdefault(
             'storageClassName', '')
+        self.spec.setdefault('scheduler', {}).setdefault('count', 1)
         self.spec.setdefault('executor', {}).setdefault('count', 1)
         self.spec.setdefault('executor', {}).setdefault(
             'terminationGracePeriodSeconds', 21600)
@@ -452,6 +453,7 @@ class Zuul:
             'manage_zk': self.manage_zk,
             'manage_db': self.manage_db,
             'auth': self.spec.get('auth', {}),
+            'external_config': self.spec.get('externalConfig', {}),
         }
         utils.apply_file(self.api, 'zuul.yaml', namespace=self.namespace, **kw)
         launcher_type = self.spec['launcher']['type']
